@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Excited hippo
+// 16-channel logic analyzer: samples the 16 data pins D0..D15 on every UHSIF clock into the DMA buffers.
+// One state does the work: it stores one 16-bit word per clock while the DMA has space, and waits otherwise.
+
+bus 16;
+pin_remap 2;
+clock internal 10 MHz;                       // sample rate (the firmware sets it: -DSAMPLE_MHZ)
+data in;
+
+start WAIT;
+state WAIT { if (buffer_ready) goto RUN; }                    // a buffer is armed
+state RUN  { receive_dma_word; if (!buffer_ready) goto WAIT; } // one sample per clock, stays here

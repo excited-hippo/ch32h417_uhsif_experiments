@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Excited hippo
+// 8080-style parallel bus write: CS# low per burst, one command word (D/C low), then data words (D/C high).
+// Every word: WR# low one clock, high one clock; the receiver takes D0..D7 when WR# rises.
+// A UHSIF showcase: the chip also supports the 8080 interface natively with its FMC ("Intel 8080 mode").
+
+bus 8;
+pin_remap 2;
+clock internal 25 MHz output PC0;            // UHSIF clock also on PC0 (scope)
+data out;
+
+output CS = PB14 idle high;
+output WR = PB13 idle high sample_edge rising;
+output DC = PB12 idle low;                // high = data word
+counter_data words step 1;
+param WORDS = 63;                         // data words per burst
+
+start IDLE;
+state IDLE { clear words; wait 3; if (buffer_ready) goto CMD; }
+state CMD  { CS low; WR low;  DC low;  send_dma_word; goto CMDH; }
+state CMDH { CS low; WR high; DC low;  send_dma_word; goto DAT; }      // WR# rises: command taken
+state DAT  { CS low; WR low;  DC high; send_dma_word; step words; goto DATH; }
+state DATH { CS low; WR high; DC high; send_dma_word;                  // WR# rises: data taken
+             if (words == WORDS) goto IDLE; else goto DAT; }

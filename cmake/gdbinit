@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Excited hippo
+# gdb commands for the CH32H417 through WCH's OpenOCD (wch-dual-core.cfg: port 3333 = V3F, 3334 = V5F).
+# Copied into every build folder (build/.../gdbinit); ./debug.sh <example> gdb [v5f|v3f] loads it and sets
+# $wch_core (5 = V5F, 3 = V3F). By hand:
+#   gdb -ex 'set $wch_core = 5' -x build/<name>/gdbinit -ex 'target extended-remote :3334' build/<name>/<name>_V5F.elf
+#
+#   wch_b LOCATION   breakpoint that survives wch_c (main, file.c:42, *0x20100000)
+#   wch_c            reset the chip, start both cores, continue until a breakpoint
+#   wch_d            delete all breakpoints
+#
+# Why these are needed:
+# - The code runs from RAM, copied there from flash by the startup code after each reset: a software
+#   breakpoint (an instruction written into RAM) is overwritten by a reset. Use hardware triggers (4 per core).
+# - V5F: wch_b is gdb's hbreak (OpenOCD uses a hardware trigger).
+# - V3F: WCH's OpenOCD answers hbreak with a software breakpoint too, and leaves dcsr.ebreakm off, so a
+#   software breakpoint (also the ones gdb uses for stepping) raises an exception instead of stopping (the core
+#   ends in the default handler, WWDG_IRQHandler). So, on the V3F:
+#   - on every stop, ebreakm is set (hook-stop); then gdb's break, stepping and continue work as usual;
+#   - wch_b is a normal break; its address is also kept for wch_c, which arms a hardware trigger for it before
+#     the reset (the reset overwrites software breakpoints, see above). The trigger makes the first stop
+#     after the reset; on that stop the triggers are disarmed, and from the next continue gdb's own
+#     breakpoints work again. Use wch_b rather than break if the breakpoint should survive wch_c.
+# - 'reset halt' only stops the cores; the real reset comes when the V3F runs. After it the V5F waits until
+#   the V3F starts it. So wch_c lets OpenOCD resume the other core and gdb continue its own.
+# - Quit gdb normally: a killed session can leave a breakpoint written into RAM (a reset or reflash clears it).
+
+# As in WCH's IDE: no timeout on slow debug-probe replies; allow access to memory outside the ELF's sections
+# (peripheral registers)
+set remotetimeout unlimited
+set mem inaccessible-by-default off
+
+define wch_core_check
+    if $_isvoid($wch_core)
+        set $wch_core = 5
+        echo wch: $wch_core not set, assuming the V5F (set $wch_core = 3 for the V3F)\n
+    end
+    if $_isvoid($wch_t0)
+        set $wch_t0 = 0
+        set $wch_t1 = 0
+        set $wch_t2 = 0
+        set $wch_t3 = 0
+    end
+end
+document wch_core_check
+Internal: default $wch_core to 5 (V5F), set up the V3F trigger slots $wch_t0..3 (address, 0 = free).
+end
+
+# V3F: write the 4 trigger registers: 1 = arm the slots of wch_b, 0 = disarm all
+define wch_arm
+    set $wch_i = 0
+    while $wch_i < 4
+        eval "set $wch_a = $wch_t%d", $wch_i
+        set $tselect = $wch_i
+        if $wch_a == 0 || $arg0 == 0
+            set $tdata1 = 0
+        else
+            set $tdata2 = $wch_a
+            # mcontrol: dmode, action = enter debug mode, M and U mode, execute
+            set $tdata1 = 0x0800104c
+        end
+        set $wch_i = $wch_i + 1
+    end
+end
+document wch_arm
+Internal (V3F): wch_arm 1 arms a hardware trigger for each wch_b address, wch_arm 0 disarms all.
+end
+
+define wch_b
+    wch_core_check
+    if $argc != 1
+        echo usage: wch_b LOCATION (e.g. wch_b main, wch_b main.c:42, wch_b *0x20100000)\n
+    else
+        if $wch_core == 3
+            break $arg0
+            # info line sets $_ to the start address of LOCATION
+            info line $arg0
+            set $wch_i = 0
+            set $wch_free = -1
+            while $wch_i < 4
+                eval "set $wch_a = $wch_t%d", $wch_i
+                if $wch_a == 0 && $wch_free < 0
+                    set $wch_free = $wch_i
+                end
+                set $wch_i = $wch_i + 1
+            end
+            if $wch_free < 0
+                echo wch_b: only 4 breakpoints survive wch_c on the V3F; this one is a normal break\n
+            else
+                eval "set $wch_t%d = 0x%x", $wch_free, (unsigned int)$_
+            end
+        else
+            hbreak $arg0
+        end
+    end
+end
+document wch_b
+wch_b LOCATION: breakpoint that also works after wch_c (V5F: hardware breakpoint; V3F: see cmake/gdbinit).
+end
+
+define wch_c
+    wch_core_check
+    monitor reset halt
+    if $wch_core == 3
+        wch_arm 1
+        monitor targets wch_riscv.cpu.1
+        monitor resume
+        monitor targets wch_riscv.cpu.0
+    else
+        monitor targets wch_riscv.cpu.0
+        monitor resume
+        monitor targets wch_riscv.cpu.1
+    end
+    continue
+end
+document wch_c
+wch_c: reset the chip, start both cores (the V3F starts the V5F) and continue until a breakpoint (see wch_b).
+end
+
+define wch_d
+    wch_core_check
+    if $wch_core == 3
+        set $wch_t0 = 0
+        set $wch_t1 = 0
+        set $wch_t2 = 0
+        set $wch_t3 = 0
+        wch_arm 0
+    end
+    delete
+end
+document wch_d
+wch_d: delete all breakpoints (on the V3F also the addresses kept for wch_c).
+end
+
+# V3F: on every stop, let software breakpoints stop the core (dcsr.ebreakm, ebreaku) and disarm the triggers
+define hook-stop
+    wch_core_check
+    if $wch_core == 3
+        set $dcsr = $dcsr | 0x9000
+        wch_arm 0
+    end
+end
