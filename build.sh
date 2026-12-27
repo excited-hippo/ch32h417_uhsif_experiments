@@ -6,7 +6,8 @@
 #   (GPIO/GPIO_Toggle, examples/bus8080). Output: build/<name>/, SDK examples build/sdk/<path>/
 #   (both cores + merged .hex).
 #   -DNAME=VALUE: preprocessor define for the example (e.g. -DBUS_MHZ=50), or -DUHS=<name> to pick a .uhs file.
-#   Needs WCH_TOOLCHAIN = the MRS toolchain folder (with Toolchain/ and OpenOCD/).
+#   Needs WCH_TOOLCHAIN = the MRS toolchain folder (with Toolchain/ and OpenOCD/), from the environment
+#   or from the file .MRS_PATH (see README).
 set -e
 REPO="$(cd "$(dirname "$0")" && pwd)"
 . "$REPO/cmake/find_example.sh"
@@ -24,7 +25,8 @@ if [ -z "$EX" ]; then
 fi
 [ -d "$REPO/ch32h417/EVT" ] || { echo "ERROR: SDK missing: git submodule update --init"; exit 1; }
 find_example "$EX"
-[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN to the MRS toolchain folder"; exit 1; }
+[ -n "$WCH_TOOLCHAIN" ] || [ ! -f "$REPO/.MRS_PATH" ] || . "$REPO/.MRS_PATH"   # see README: Quick start
+[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN or write it to .MRS_PATH (see README)"; exit 1; }
 
 B="$EX_BUILD"
 N="$EX_FILE"

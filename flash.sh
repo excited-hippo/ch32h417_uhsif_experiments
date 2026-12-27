@@ -12,7 +12,8 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 EX="$1"; WHICH="${2:-both}"
 [ -n "$EX" ] || { echo "Usage: $0 <example> [v3f|v5f]"; list_examples; exit 1; }
 find_example "$EX"
-[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN to the MRS toolchain folder"; exit 1; }
+[ -n "$WCH_TOOLCHAIN" ] || [ ! -f "$REPO/.MRS_PATH" ] || . "$REPO/.MRS_PATH"   # see README: Quick start
+[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN or write it to .MRS_PATH (see README)"; exit 1; }
 OCD_DIR="$WCH_TOOLCHAIN/OpenOCD/OpenOCD/bin"
 B="$EX_BUILD"; N="$EX_FILE"
 [ -d "$B" ] || { echo "ERROR: ${B#"$REPO/"} not found: ./build.sh $EX first"; exit 1; }

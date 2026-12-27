@@ -22,7 +22,7 @@ tools).
 ## Build, flash, debug
 
 ```sh
-export WCH_TOOLCHAIN=/path/to/MRS_Toolchain        # the folder with Toolchain/ and OpenOCD/
+echo 'WCH_TOOLCHAIN=/path/to/MRS_Toolchain' > .MRS_PATH   # once (git-ignored); or export WCH_TOOLCHAIN
 ./build.sh <example> [clean|rebuild] [-DNAME=VALUE ...]   # both cores -> build/<name>/
 ./flash.sh <example> [v3f|v5f]
 ./debug.sh <example> reset | read SYMBOL [WORDS] | rate SYMBOL [SECONDS] | uhsif_regs | gdb [v5f|v3f] | server

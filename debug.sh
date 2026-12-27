@@ -22,7 +22,8 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 . "$REPO/cmake/find_example.sh"
 EX="$1"; CMD="$2"
 [ -n "$EX" ] && [ -n "$CMD" ] || { sed -n '4,/^set -e/{/^#/p}' "$0" | sed 's/^# \?//'; exit 1; }
-[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN to the MRS toolchain folder"; exit 1; }
+[ -n "$WCH_TOOLCHAIN" ] || [ ! -f "$REPO/.MRS_PATH" ] || . "$REPO/.MRS_PATH"   # see README: Quick start
+[ -n "$WCH_TOOLCHAIN" ] || { echo "ERROR: set WCH_TOOLCHAIN or write it to .MRS_PATH (see README)"; exit 1; }
 OCD_DIR="$WCH_TOOLCHAIN/OpenOCD/OpenOCD/bin"
 GCC_BIN="$(ls -d "$WCH_TOOLCHAIN/Toolchain/RISC-V Embedded GCC"* | sort | tail -1)/bin"
 find_example "$EX"

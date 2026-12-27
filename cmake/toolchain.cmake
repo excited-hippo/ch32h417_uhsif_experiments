@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Excited hippo
 # CMake toolchain file: WCH RISC-V GCC (riscv32-wch-elf), from MounRiver's MRS toolchain.
 # The toolchain is not part of this repo. Its root (the folder with Toolchain/ and OpenOCD/) comes from
-# -DWCH_TOOLCHAIN=... or the environment variable WCH_TOOLCHAIN (build.sh passes it on).
+# -DWCH_TOOLCHAIN=..., the environment variable WCH_TOOLCHAIN (build.sh passes it on) or the line
+# WCH_TOOLCHAIN=... in the repo's .MRS_PATH file (see README.md), in this order.
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -12,9 +13,13 @@ set(CMAKE_SYSTEM_PROCESSOR riscv32)
 if(NOT WCH_TOOLCHAIN)
     set(WCH_TOOLCHAIN "$ENV{WCH_TOOLCHAIN}")
 endif()
+if(NOT WCH_TOOLCHAIN AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/../.MRS_PATH")
+    file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../.MRS_PATH" _mrs REGEX "^[ \t]*WCH_TOOLCHAIN=" LIMIT_COUNT 1)
+    string(REGEX REPLACE "^[ \t]*WCH_TOOLCHAIN=[\"']?([^\"']*)[\"']?[ \t]*$" "\\1" WCH_TOOLCHAIN "${_mrs}")
+endif()
 if(NOT WCH_TOOLCHAIN OR NOT IS_DIRECTORY "${WCH_TOOLCHAIN}")
     message(FATAL_ERROR "WCH_TOOLCHAIN not set or not found ('${WCH_TOOLCHAIN}'): point it to the MRS toolchain "
-                        "folder (the one with Toolchain/ and OpenOCD/, see README.md)")
+                        "folder (the one with Toolchain/ and OpenOCD/), or write it to .MRS_PATH (see README.md)")
 endif()
 set(WCH_TOOLCHAIN "${WCH_TOOLCHAIN}" CACHE PATH "MRS toolchain root (Toolchain/ and OpenOCD/)")
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES WCH_TOOLCHAIN)   # CMake's compiler test needs it too

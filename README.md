@@ -33,11 +33,20 @@ from the official MounRiver page, https://www.mounriver.com/download (tested wit
 
 ```sh
 git submodule update --init         # fetch the WCH SDK (or clone this repo with --recurse-submodules)
-export WCH_TOOLCHAIN=/path/to/MRS_Toolchain_Linux_X64_V240   # see the table above
+echo 'WCH_TOOLCHAIN=/path/to/MRS_Toolchain_Linux_X64_V240' > .MRS_PATH   # once, see below
 ./build.sh bus8080          # -> build/bus8080/
 ./flash.sh bus8080          # WCH-LinkE, both cores
 ./debug.sh bus8080 rate UhsifStatus+8   # check it runs: buffers sent per second
 ```
+
+`.MRS_PATH` is a one-line file in the repo root, ignored by git, so the path is set once per checkout:
+
+```sh
+WCH_TOOLCHAIN=/path/to/MRS_Toolchain_Linux_X64_V240
+```
+
+`build.sh`, `flash.sh`, `debug.sh` and `cmake/toolchain.cmake` read it when `WCH_TOOLCHAIN` is not set; an
+exported `WCH_TOOLCHAIN` takes precedence (e.g. to try another toolchain version for one command).
 
 Python 3.8 or newer is needed for the build (it compiles the example's `.uhs` state machine); only the standard
 library is used, nothing to install.
