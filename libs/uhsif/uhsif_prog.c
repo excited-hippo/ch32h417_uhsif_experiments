@@ -560,7 +560,6 @@ uint8_t uhsif_param_set( uhsif_prog_t *p, uint32_t id, uint32_t value )
 }
 
 #define ETH_PLL_HZ              500000000u
-#define UHSIF_CLK_MAX           125000000u      /* WCH: UHSIF clock up to 125 MHz */
 #define CLK_SRC_SYSCLK          0u
 #define CLK_SRC_ETH_PLL         1u
 

@@ -209,7 +209,7 @@ if(UHS)
 endif()
 
 # ---------- V5F: the application, the UHSIF driver and the generated state machine ----------
-file(GLOB V5F_APP "${EX_DIR}/*.c")
+file(GLOB V5F_APP CONFIGURE_DEPENDS "${EX_DIR}/*.c")
 set(V5F_APP ${V5F_APP} "${UHSIF_LIB}/uhsif_prog.c")
 set(V5F_APP_INCLUDES "${EX_DIR}" "${UHSIF_LIB}")
 
@@ -224,7 +224,7 @@ endif()
 foreach(CORE V3F V5F)
     string(TOLOWER "${CORE}" c)
 
-    file(GLOB srcs "${EX_DIR}/Common/*.c" "${EX_DIR}/${CORE}/*.c")
+    file(GLOB srcs CONFIGURE_DEPENDS "${EX_DIR}/Common/*.c" "${EX_DIR}/${CORE}/*.c")
     set(incs "${EX_DIR}/Common" "${EX_DIR}/${CORE}")
     if(CORE STREQUAL "V5F")
         list(PREPEND srcs ${V5F_APP})

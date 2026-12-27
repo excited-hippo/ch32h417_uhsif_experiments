@@ -129,7 +129,13 @@ typedef struct
 } uhsif_status_t;
 extern uhsif_status_t UhsifStatus;
 
-/* UHSIF clock = SYSCLK or ETH PLL (500 MHz) divided by 1..64, at most 125 MHz.
+/* highest UHSIF clock uhsif_clock_set() may choose: WCH specifies up to 125 MHz. Above that is untested;
+ * build with e.g. -DUHSIF_CLK_MAX=200000000 to allow it (SYSCLK 400 MHz / 2). */
+#ifndef UHSIF_CLK_MAX
+#define UHSIF_CLK_MAX           125000000u
+#endif
+
+/* UHSIF clock = SYSCLK or ETH PLL (500 MHz) divided by 1..64, at most UHSIF_CLK_MAX (default 125 MHz).
  * uhsif_clock_find(): the nearest clock that can be made to hz; changes nothing (for searches, e.g. a UART
  *                     looking for a clock that is a multiple of its baud rate).
  * uhsif_clock_set():  sets the nearest clock (starts the ETH PLL if needed, falls back to SYSCLK if it doesn't

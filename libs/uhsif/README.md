@@ -16,7 +16,7 @@ Define `UHSIF_NO_STATE_MACHINE` to leave it out.
 | Function | What |
 |---|---|
 | `UHSIF_BUFFERS(Buf)` | declares the 8 DMA buffers of a line: `Buf[UHSIF_NBUF][UHSIF_BUF_SIZE / sizeof(uhsif_word_t)]`, 32-byte aligned, in the 512 KB SRAM (linker section `.da1`) |
-| `uhsif_clock_find(hz)` | the possible UHSIF clock nearest to `hz` (SYSCLK 400 MHz or ETH PLL 500 MHz ÷ 1…64, max 125 MHz); changes nothing |
+| `uhsif_clock_find(hz)` | the possible UHSIF clock nearest to `hz` (SYSCLK 400 MHz or ETH PLL 500 MHz ÷ 1…64, max `UHSIF_CLK_MAX`: 125 MHz by default, WCH's specified maximum); changes nothing |
 | `uhsif_clock_set(hz)` | sets that clock (starts the ETH PLL if needed, else falls back to SYSCLK); returns the real clock; details in `UhsifStatus` |
 | `uhsif_param_set(&UHSIF_PROG, UHSIF_PARAM_X, v)` | sets a `param` of the `.uhs`; call before starting |
 | `uhsif_out_loop_start(&UHSIF_PROG, Buf, UHSIF_BUF_SIZE, len)` | output: queues the 8 buffers (`len` bytes each) and re-queues every sent buffer, forever |
